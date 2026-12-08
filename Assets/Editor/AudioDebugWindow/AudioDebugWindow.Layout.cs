@@ -263,6 +263,22 @@ namespace YARG.Editor
                 }
             });
 
+            menu.AddItem(
+                new GUIContent("Browse GHWTDE Song Folder..."),
+                false,
+                () =>
+                {
+                    string path = EditorUtility.OpenFolderPanel(
+                        "Select GHWTDE Song Folder",
+                        "",
+                        "");
+
+                    if (!string.IsNullOrEmpty(path))
+                    {
+                        LoadGHWTDESongFolder(path);
+                    }
+                });
+
             menu.AddItem(new GUIContent("Song Library Drawer"), _showLibrarySection, () =>
             {
                 _showLibrarySection = !_showLibrarySection;

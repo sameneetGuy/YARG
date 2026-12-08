@@ -17,6 +17,7 @@ using YARG.Input;
 using YARG.Playback;
 using YARG.Settings;
 using YARG.Song;
+using YARG.Core.IO.GuitarHero;
 
 namespace YARG.Editor
 {
@@ -180,6 +181,67 @@ namespace YARG.Editor
             }
 
             EditorPrefs.SetString(RECENT_PATHS_KEY, string.Join("|", _recentPaths));
+        }
+
+        private void LoadGHWTDESongFolder(string folderPath)
+        {
+            EnsureAudioInitialized();
+            DisposeSong();
+
+            StemMixer? mixer = null;
+
+            try
+            {
+                string songName = Path.GetFileName(
+                    folderPath.TrimEnd(
+                        Path.DirectorySeparatorChar,
+                        Path.AltDirectorySeparatorChar));
+
+                mixer = GHWTDEAudio.LoadAudio(
+                    folderPath,
+                    _playbackSpeed,
+                    _volume);
+
+                if (mixer is not BassSong bassSong)
+                {
+                    mixer?.Dispose();
+
+                    EditorUtility.DisplayDialog(
+                        "GHWTDE Audio Load Failed",
+                        $"Failed to load GHWTDE audio:\n{folderPath}",
+                        "OK");
+
+                    return;
+                }
+
+                _bassSong = bassSong;
+
+                InitializeLoadedSong(songName, folderPath);
+
+                UnityEngine.Debug.Log(
+                    $"GHWTDE audio loaded successfully: " +
+                    $"{songName}\n" +
+                    $"Channels: {_bassSong.Channels.Count}\n" +
+                    $"Duration: {_bassSong.Length:F3}s");
+            }
+            catch (Exception ex)
+            {
+                if (_bassSong != null)
+                {
+                    DisposeSong();
+                }
+                else
+                {
+                    mixer?.Dispose();
+                }
+
+                UnityEngine.Debug.LogException(ex);
+
+                EditorUtility.DisplayDialog(
+                    "GHWTDE Audio Load Failed",
+                    ex.Message,
+                    "OK");
+            }
         }
 
     }
