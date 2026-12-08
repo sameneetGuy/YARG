@@ -193,6 +193,10 @@ namespace YARG.Song
                     PathHelper.BadSongsPath,
                     SettingsManager.Settings.UseFullDirectoryForPlaylists.Value,
                     directories);
+
+            #if UNITY_EDITOR
+                AddExperimentalGHWTDESong(refreshedSongCache);
+            #endif
             });
 
             while (task.Status == UniTaskStatus.Pending)
@@ -233,6 +237,55 @@ namespace YARG.Song
             SongSources.LoadSprites(context);
             CustomContentManager.Careers.RefreshSongEntries();
         }
+
+        #if UNITY_EDITOR
+        private static void AddExperimentalGHWTDESong(SongCache cache)
+        {
+            string songDirectory =
+                Environment.GetEnvironmentVariable(
+                    "YARG_GHWTDE_TEST_SONG");
+
+            if (string.IsNullOrWhiteSpace(songDirectory) ||
+                !System.IO.Directory.Exists(songDirectory))
+
+            try
+            {
+                var entry = GHWTDEEntry.Create(songDirectory);
+
+                if (!cache.Entries.TryGetValue(
+                    entry.Hash, out var entries))
+                {
+                    entries = new List<SongEntry>();
+                    cache.Entries.Add(entry.Hash, entries);
+                }
+
+                if (entries.Any(song => string.Equals(
+                    song.ActualLocation,
+                    entry.ActualLocation,
+                    StringComparison.OrdinalIgnoreCase)))
+                {
+                    return;
+                }
+
+                entries.Add(entry);
+
+                YargLogger.LogInfo(
+                    $"[GHWTDE] Added experimental song: " +
+                    $"{entry.Name} - {entry.Artist}");
+
+                YargLogger.LogInfo(
+                    $"[GHWTDE] Hash: {entry.Hash}");
+
+                YargLogger.LogInfo(
+                    $"[GHWTDE] Duration: " +
+                    $"{entry.SongLengthSeconds}s");
+            }
+            catch (Exception exception)
+            {
+                YargLogger.LogException(exception);
+            }
+        }
+        #endif
 
         private static Dictionary<HashWrapper, HashWrapper> FindUpdatedSongHashes(
             SongCache previousCache, SongCache refreshedCache)
